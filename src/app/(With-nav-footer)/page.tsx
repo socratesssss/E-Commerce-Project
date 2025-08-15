@@ -127,7 +127,7 @@ useEffect(() => {
   })();
 
   return () => { mounted = false; };
-}, []);
+}, [port]);
 
 
   return (

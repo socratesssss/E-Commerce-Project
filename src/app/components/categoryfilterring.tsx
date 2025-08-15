@@ -102,7 +102,7 @@ const ProductFilter = ({ onFilterChange }: FilterProps) => {
   }
 
   return (
-    <div className="border-b p-4 bg-white mb-6">
+    <div className="border-b p-4 bg-white mb-6 container mx-auto">
       <div className="flex flex-wrap lg:items-center justify-between gap-4">
         {/* Categories */}
         <div className="flex flex-wrap gap-3">

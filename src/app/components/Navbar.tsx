@@ -9,6 +9,7 @@ import { RootState } from '@/redux/store';
 import SearchBox from './SearchBox';
 import CartModel from './CartModel';
 import { motion, AnimatePresence } from 'framer-motion';
+import Image from 'next/image';
 
 export default function Navbar() {
   const router = useRouter();
@@ -43,10 +44,16 @@ export default function Navbar() {
     <div className="w-full bg-gray-200 relative shadow">
       <nav className="container mx-auto px-4 md:px-6 py-2 flex justify-between items-center">
         {/* Logo and mobile toggle */}
+        
         <div className="flex items-center justify-between w-full md:w-auto">
-          <Link href="/" className="text-2xl font-bold text-black whitespace-nowrap">
-            LOGO
-          </Link>
+        
+      <Image
+  alt="names"
+  src="/looogo.png"
+  width={100}    
+  height={32}    
+  className="h-8 w-auto"
+/>
 
           <button
             className="md:hidden text-gray-700 ml-2"
@@ -102,7 +109,7 @@ export default function Navbar() {
 
         {/* Mobile dropdown nav */}
         {isOpen && (
-          <div className="absolute top-full left-0 w-full bg-white shadow-md md:hidden z-50">
+          <div className="absolute  top-full left-0 w-full bg-white shadow-md md:hidden z-50">
             <ul className="flex flex-col space-y-4 p-4 text-gray-700 font-medium">
               {navLinks.map(({ name, path, }) => (
                 <li key={path}>

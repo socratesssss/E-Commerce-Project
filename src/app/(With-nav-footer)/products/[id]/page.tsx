@@ -7,6 +7,7 @@ import { useDispatch } from 'react-redux';
 import { addToCart } from '@/redux/cartSlice';
 import ProductPageSkeleton from './skeletn';
 
+
 type ProductColor = {
   color: string;
   images: string[];
@@ -164,6 +165,7 @@ const ProductPage = () => {
   );
 
   return (
+    
     <div className="max-w-7xl mx-auto px-4 py-10 md:flex gap-8 lg:gap-16">
       {/* Success Popup */}
       {showPopup && (

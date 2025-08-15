@@ -4,10 +4,12 @@ import React, { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import { Minus, Plus, Check, X } from "lucide-react";
 import Link from "next/link";
-import AddressForm from "../components/Delibary";
-import Locations from "../../data/AddressData";
-import { AddressFormHandle } from "../components/Delibary";
+import AddressForm from "../components/Address";
+
+import { AddressFormHandle } from "../components/Address";
 import OrderNowPageSkeleton from "./skeleton";
+import { USStates } from "../../data/AddressData";
+import { DeliveryDetails  } from "../components/Address";
 
 // Types
 type ProductColor = {
@@ -26,45 +28,35 @@ export type OrderProduct = {
   allColors?: ProductColor[];
 };
 
-export interface DeliveryDetails {
-  name: string;
-  phone: string;
-  email: string;
-  country: string;
-  division: string;
-  district: string;  // Changed from 'city'
-  upazila: string;   // Changed from 'area'
-  addressDetails: string;  // Changed from 'road'
-  deliveryCost: number;
-}
+
 
 
 const OrderNowPage = () => {
-const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
+  const port = process.env.NEXT_PUBLIC_API_BASE_URL;
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [product, setProduct] = useState<OrderProduct | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [deliveryCost, setDeliveryCost] = useState(0);
-  const [paymentMethod, setPaymentMethod] = useState<"cod" | "bkash">("cod");
+  const [paymentMethod, setPaymentMethod] = useState<"cod">("cod");
   const [showSuccess, setShowSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   const addressFormRef = useRef<AddressFormHandle>(null);
 
- const [form, setForm] = useState<DeliveryDetails>({
-  name: "",
-  phone: "",
-  email: "",
-  country: "Bangladesh",
-  division: "",
-  district: "",       // was city
-  upazila: "",        // was area
-  addressDetails: "", // was road
-  deliveryCost: 0,
-});
-
+  const [form, setForm] = useState<DeliveryDetails>({
+    name: "",
+    phone: "",
+    email: "",
+    country: "USA",
+    state: "",
+    city: "", 
+postalCode: "", 
+    streetAddress: "",
+    addressLine2: "",
+    deliveryCost: 0,
+  });
 
   useEffect(() => {
     const saved = localStorage.getItem("deliveryForm");
@@ -93,9 +85,9 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
             imageUrl: parsed.imageUrl || data.images?.[0] || "/placeholder.jpg",
             allColors: data.productColors || [],
           });
-           setIsLoading(false);
+          setIsLoading(false);
         } catch (error) {
-           setIsLoading(false);
+          setIsLoading(false);
           setProduct(parsed);
           console.log(error);
         }
@@ -105,22 +97,29 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
     };
 
     fetchOrderProduct();
-  }, [ port]);
+  }, [port]);
 
-// Then fix the delivery cost calculation useEffect:
-useEffect(() => {
-  const { country, division } = form;
-  if (country && division) {
-    const cost = Locations.Bangladesh[division as keyof typeof Locations.Bangladesh]?.deliveryCost || 0;
-    if (cost !== form.deliveryCost) {
-      setDeliveryCost(cost);
-      setForm(prev => ({ ...prev, deliveryCost: cost }));
-    }
+  useEffect(() => {
+  if (form.state) {
+    const selectedState = USStates.find(
+      (s) => s.name === form.state
+    );
+
+    const cost = selectedState?.deliveryCost || 0;
+
+    setDeliveryCost(cost);
+    setForm((prev) => ({
+      ...prev,
+      deliveryCost: cost,
+    }));
   } else {
     setDeliveryCost(0);
-    setForm(prev => ({ ...prev, deliveryCost: 0 }));
+    setForm((prev) => ({
+      ...prev,
+      deliveryCost: 0,
+    }));
   }
-}, [form.country, form.division,form]);
+}, [form.state]);
 
   useEffect(() => {
     if (product && !selectedImage) {
@@ -129,7 +128,8 @@ useEffect(() => {
   }, [product, selectedImage]);
 
   const increaseQuantity = () => setQuantity((prev) => prev + 1);
-  const decreaseQuantity = () => setQuantity((prev) => (prev > 1 ? prev - 1 : 1));
+  const decreaseQuantity = () =>
+    setQuantity((prev) => (prev > 1 ? prev - 1 : 1));
 
   const handleConfirm = async () => {
     if (!product) return;
@@ -158,7 +158,8 @@ useEffect(() => {
         return;
       }
 
-      const subtotal = validatedProduct.pricePerUnit * validatedProduct.quantity;
+      const subtotal =
+        validatedProduct.pricePerUnit * validatedProduct.quantity;
       const total = subtotal + deliveryCost;
 
       const orderData = {
@@ -199,7 +200,10 @@ useEffect(() => {
         total: orderData.total,
       };
 
-      localStorage.setItem("orders", JSON.stringify([...existingOrders, newOrder]));
+      localStorage.setItem(
+        "orders",
+        JSON.stringify([...existingOrders, newOrder])
+      );
       setShowSuccess(true);
     } catch (err) {
       console.error("Order failed:", err);
@@ -209,33 +213,41 @@ useEffect(() => {
     }
   };
 
-
   if (isLoading) {
-  return <OrderNowPageSkeleton />;
-}
-  if (!product) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="bg-white p-8 rounded-lg shadow-md max-w-md w-full text-center">
-        <X className="w-12 h-12 text-red-500 mx-auto mb-4" />
-        <h2 className="text-2xl font-bold text-gray-800 mb-2">No Product Selected</h2>
-        <p className="text-gray-600 mb-6">Please select a product to proceed with your order.</p>
-        <Link
-          href="/products"
-          className="inline-block px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors"
-        >
-          Browse Products
-        </Link>
+    return <OrderNowPageSkeleton />;
+  }
+  if (!product)
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="bg-white p-8 rounded-lg shadow-md max-w-md w-full text-center">
+          <X className="w-12 h-12 text-red-500 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-gray-800 mb-2">
+            No Product Selected
+          </h2>
+          <p className="text-gray-600 mb-6">
+            Please select a product to proceed with your order.
+          </p>
+          <Link
+            href="/products"
+            className="inline-block px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors"
+          >
+            Browse Products
+          </Link>
+        </div>
       </div>
-    </div>
-  );
+    );
 
   return (
     <div className="max-w-7xl mx-auto sm:px-6 lg:px-8 py-8">
       <div className="bg-white rounded-xl shadow-sm overflow-hidden">
         {/* Header */}
         <div className="bg-gray-50 px-6 py-4 border-b border-gray-200">
-          <h1 className="text-2xl font-bold text-gray-800">Complete Your Order</h1>
-          <p className="text-sm text-gray-600">Review your items and shipping details</p>
+          <h1 className="text-2xl font-bold text-gray-800">
+            Complete Your Order
+          </h1>
+          <p className="text-sm text-gray-600">
+            Review your items and shipping details
+          </p>
         </div>
 
         <div className="p-6 grid md:grid-cols-2 gap-8">
@@ -253,8 +265,10 @@ useEffect(() => {
               </div>
 
               <div className="w-full sm:w-1/2 space-y-4">
-                <h2 className="text-xl font-semibold text-gray-800">{product.productName.original}</h2>
-                
+                <h2 className="text-xl font-semibold text-gray-800">
+                  {product.productName.original}
+                </h2>
+
                 <div className="flex items-center gap-3">
                   <span className="text-2xl font-bold text-orange-600">
                     ${product.price.amount.toFixed(2)}
@@ -272,7 +286,9 @@ useEffect(() => {
 
                 {/* Quantity Selector */}
                 <div className="flex items-center gap-4 mt-4">
-                  <span className="text-sm font-medium text-gray-700">Quantity:</span>
+                  <span className="text-sm font-medium text-gray-700">
+                    Quantity:
+                  </span>
                   <div className="flex items-center gap-3 border border-gray-300 rounded-lg px-3 py-1">
                     <button
                       onClick={decreaseQuantity}
@@ -281,7 +297,9 @@ useEffect(() => {
                     >
                       <Minus className="w-4 h-4" />
                     </button>
-                    <span className="w-8 text-center font-medium">{quantity}</span>
+                    <span className="w-8 text-center font-medium">
+                      {quantity}
+                    </span>
                     <button
                       onClick={increaseQuantity}
                       className="text-gray-600 hover:text-gray-900 transition-colors"
@@ -294,7 +312,9 @@ useEffect(() => {
                 {/* Color Variants */}
                 {product.allColors && product.allColors.length > 0 && (
                   <div className="mt-4">
-                    <p className="text-sm font-medium text-gray-700 mb-2">Select Color:</p>
+                    <p className="text-sm font-medium text-gray-700 mb-2">
+                      Select Color:
+                    </p>
                     <div className="flex flex-wrap gap-2">
                       {product.allColors.map((color) => (
                         <button
@@ -305,8 +325,8 @@ useEffect(() => {
                           }}
                           className={`p-1 border rounded-full ${
                             selectedColor === color.color
-                              ? 'ring-2 ring-offset-2 ring-orange-500'
-                              : 'border-gray-300'
+                              ? "ring-2 ring-offset-2 ring-orange-500"
+                              : "border-gray-300"
                           }`}
                         >
                           <div className="w-8 h-8 rounded-full overflow-hidden">
@@ -334,12 +354,17 @@ useEffect(() => {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Delivery:</span>
-                    <span className="font-medium">${deliveryCost.toFixed(2)}</span>
+                    <span className="font-medium">
+                      ${deliveryCost.toFixed(2)}
+                    </span>
                   </div>
                   <div className="flex justify-between pt-2 border-t border-gray-200">
                     <span className="font-semibold">Total:</span>
                     <span className="font-bold text-lg text-orange-600">
-                      ${((product.price.amount * quantity) + deliveryCost).toFixed(2)}
+                      $
+                      {(product.price.amount * quantity + deliveryCost).toFixed(
+                        2
+                      )}
                     </span>
                   </div>
                 </div>
@@ -360,7 +385,9 @@ useEffect(() => {
                   />
                   <div>
                     <span className="block font-medium">Cash on Delivery</span>
-                    <span className="block text-sm text-gray-500">Pay when you receive your order</span>
+                    <span className="block text-sm text-gray-500">
+                      Pay when you receive your order
+                    </span>
                   </div>
                 </label>
               </div>
@@ -370,7 +397,6 @@ useEffect(() => {
           {/* Shipping Details */}
           <div className="space-y-6">
             <div className="bg-white  rounded-lg border border-gray-200">
-             
               <AddressForm form={form} setForm={setForm} ref={addressFormRef} />
             </div>
 
@@ -380,22 +406,41 @@ useEffect(() => {
               disabled={loading || !product.inStock}
               className={`w-full py-3 px-6 rounded-lg font-semibold text-white transition-colors ${
                 loading
-                  ? 'bg-gray-400 cursor-not-allowed'
+                  ? "bg-gray-400 cursor-not-allowed"
                   : !product.inStock
-                  ? 'bg-gray-400 cursor-not-allowed'
-                  : 'bg-green-600 hover:bg-green-700'
+                  ? "bg-gray-400 cursor-not-allowed"
+                  : "bg-green-600 hover:bg-green-700"
               }`}
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
-                  <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  <svg
+                    className="animate-spin h-5 w-5 text-white"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    ></circle>
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    ></path>
                   </svg>
                   Processing...
                 </span>
               ) : (
-                `Confirm Order - $${((product.price.amount * quantity) + deliveryCost).toFixed(2)}`
+                `Confirm Order - $${(
+                  product.price.amount * quantity +
+                  deliveryCost
+                ).toFixed(2)}`
               )}
             </button>
           </div>
@@ -409,9 +454,12 @@ useEffect(() => {
             <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4">
               <Check className="h-6 w-6 text-green-600" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Order Placed Successfully!</h2>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+              Order Placed Successfully!
+            </h2>
             <p className="text-gray-600 mb-6">
-              Your order has been confirmed and will be processed shortly. We&apos;ve sent a confirmation to your email.
+              Your order has been confirmed and will be processed shortly.
+              We&apos;ve sent a confirmation to your email.
             </p>
             <div className="flex gap-3 justify-center">
               <Link

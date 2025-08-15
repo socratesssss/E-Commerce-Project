@@ -16,7 +16,7 @@ interface LocationData {
   };
 }
 
-const Locations: LocationData = {
+export  const Locations: LocationData = {
   Bangladesh: {
     Dhaka: {
       districts: {
@@ -273,4 +273,61 @@ const Locations: LocationData = {
   }
 } as const;
 
-export default Locations;
+
+export const USStates = [
+  { name: "Alabama", deliveryCost: 8 },
+  { name: "Alaska", deliveryCost: 15 },
+  { name: "Arizona", deliveryCost: 10 },
+  { name: "Arkansas", deliveryCost: 9 },
+  { name: "California", deliveryCost: 12 },
+  { name: "Colorado", deliveryCost: 11 },
+  { name: "Connecticut", deliveryCost: 10 },
+  { name: "Delaware", deliveryCost: 9 },
+  { name: "Florida", deliveryCost: 10 },
+  { name: "Georgia", deliveryCost: 9 },
+  { name: "Hawaii", deliveryCost: 18 },
+  { name: "Idaho", deliveryCost: 12 },
+  { name: "Illinois", deliveryCost: 10 },
+  { name: "Indiana", deliveryCost: 9 },
+  { name: "Iowa", deliveryCost: 9 },
+  { name: "Kansas", deliveryCost: 8 },
+  { name: "Kentucky", deliveryCost: 9 },
+  { name: "Louisiana", deliveryCost: 10 },
+  { name: "Maine", deliveryCost: 12 },
+  { name: "Maryland", deliveryCost: 10 },
+  { name: "Massachusetts", deliveryCost: 12 },
+  { name: "Michigan", deliveryCost: 10 },
+  { name: "Minnesota", deliveryCost: 11 },
+  { name: "Mississippi", deliveryCost: 8 },
+  { name: "Missouri", deliveryCost: 9 },
+  { name: "Montana", deliveryCost: 13 },
+  { name: "Nebraska", deliveryCost: 8 },
+  { name: "Nevada", deliveryCost: 11 },
+  { name: "New Hampshire", deliveryCost: 12 },
+  { name: "New Jersey", deliveryCost: 11 },
+  { name: "New Mexico", deliveryCost: 10 },
+  { name: "New York", deliveryCost: 12 },
+  { name: "North Carolina", deliveryCost: 9 },
+  { name: "North Dakota", deliveryCost: 12 },
+  { name: "Ohio", deliveryCost: 9 },
+  { name: "Oklahoma", deliveryCost: 9 },
+  { name: "Oregon", deliveryCost: 12 },
+  { name: "Pennsylvania", deliveryCost: 10 },
+  { name: "Rhode Island", deliveryCost: 11 },
+  { name: "South Carolina", deliveryCost: 9 },
+  { name: "South Dakota", deliveryCost: 12 },
+  { name: "Tennessee", deliveryCost: 9 },
+  { name: "Texas", deliveryCost: 10 },
+  { name: "Utah", deliveryCost: 11 },
+  { name: "Vermont", deliveryCost: 12 },
+  { name: "Virginia", deliveryCost: 10 },
+  { name: "Washington", deliveryCost: 12 },
+  { name: "West Virginia", deliveryCost: 9 },
+  { name: "Wisconsin", deliveryCost: 10 },
+  { name: "Wyoming", deliveryCost: 12 },
+];
+
+
+
+
+
