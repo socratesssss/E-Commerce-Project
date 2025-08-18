@@ -49,7 +49,7 @@ export default function Navbar() {
         
       <Image
   alt="names"
-  src="/looogo.png"
+  src="/logo.png"
   width={100}    
   height={32}    
   className="h-8 w-auto"

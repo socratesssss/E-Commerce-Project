@@ -10,7 +10,7 @@ export type AddressFormHandle = {
 
 export type DeliveryDetails = {
   name: string;
-  phone: string;
+  phone: string; 
   email?: string;
     country: string;
   state: string;

@@ -51,7 +51,7 @@ const ProductCardSkeleton = () => {
 
 const HomePage = () => {
   const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
-  console.log("Backend URL:", port);
+ 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(1);

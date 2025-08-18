@@ -16,7 +16,7 @@ type ProductColor = {
   color: string;
   images: string[];
   _id: string;
-};
+}; 
 
 export type OrderProduct = {
   _id: string | number;
