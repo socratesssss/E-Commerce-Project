@@ -17,7 +17,7 @@ type Product = {
   name: string;
   price: number;
   discountPrice?: number;
-  category: "Vape" | "Juice" | "Pods"|"Kits";
+  category: string;
   images: string[];
   inStock: boolean;
   miniDescription: string;
