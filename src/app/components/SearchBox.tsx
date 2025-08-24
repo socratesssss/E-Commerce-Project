@@ -5,13 +5,12 @@ import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 
-// Define the type for the product as it comes from your API
+
 type ApiProduct = {
-  _id: string; // Assuming _id is a string from MongoDB
+  _id: string;
   name: string;
-  images?: string[]; // images might be an array of strings, and it's optional
-  // Add any other properties your API returns that you might use
-  // e.g., price: number; description: string;
+  images?: string[]; 
+
 };
 
 type Product = {
@@ -46,9 +45,9 @@ const SearchBox: React.FC<SearchBoxProps> = ({ className = "" }) => {
         const res = await fetch(`${port}/api/product?q=${query.trim()}&limit=5`);
         const data = await res.json();
         setSuggestions(
-          // Cast data.products to an array of ApiProduct
+    
           (data.products || [] as ApiProduct[]).map((p: ApiProduct) => ({
-            id: String(p._id), // Ensure _id is converted to string for the Product type
+            id: String(p._id), 
             name: p.name,
             image: p.images?.[0] || "/placeholder.png",
           }))

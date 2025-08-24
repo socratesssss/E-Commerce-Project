@@ -8,9 +8,9 @@ export function ProductCardSkeleton() {
       {/* Image placeholder */}
       <div className="relative w-full aspect-[4/3] bg-gray-200 rounded-lg"></div>
 
-      {/* Content placeholder */}
+     
       <div className="sm:py-2 mt-2 flex flex-col space-y-2">
-        {/* Title placeholder */}
+      
         <div className="h-4 bg-gray-200 rounded w-3/4"></div>
         
         {/* Price placeholder */}

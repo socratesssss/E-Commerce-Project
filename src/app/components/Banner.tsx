@@ -70,14 +70,7 @@ export default function Banner() {
     }
   };
 
-  if (banners.length === 0) {
-    return (
-      // <div className="text-center p-6 text-gray-500" role="status" aria-live="polite">
-      //   Loading banners...
-      // </div>
-      ''
-    );
-  }
+ 
 
   return (
     <section className="relative w-full mx-auto overflow-hidden" aria-label="Banner Carousel">

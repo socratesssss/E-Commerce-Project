@@ -1,15 +1,27 @@
 import type { NextConfig } from "next";
 
+// Helper function to extract hostname from URL
+const getHostnameFromUrl = (url: string | undefined): string => {
+  if (!url) return '';
+  
+  try {
+    const parsedUrl = new URL(url);
+    return parsedUrl.hostname;
+  } catch {
+    // Fallback: remove protocol and get first part
+    return url.replace(/https?:\/\//, '').split('/')[0];
+  }
+};
+
+const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || '';
+const backendHostname = getHostnameFromUrl(apiBaseUrl) || 'e-commerce-backend-rul6.onrender.com';
+
 const nextConfig: NextConfig = {
   images: {
-     domains: [
-      'backend-test-v0k3.onrender.com',
-      'localhost' // for development
-    ],
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'backend-test-v0k3.onrender.com',
+        hostname: backendHostname,
         port: '',
         pathname: '/uploads/**',
       },
@@ -20,11 +32,9 @@ const nextConfig: NextConfig = {
         pathname: '/uploads/**',
       },
     ],
-    // Optional: Add these for better control
-    minimumCacheTTL: 60, // 60 seconds cache
-    formats: ['image/webp'], // Auto-convert to webp
+    minimumCacheTTL: 60,
+    formats: ['image/webp'], 
   },
-  // Other Next.js config options can go here
 };
 
 export default nextConfig;

@@ -79,7 +79,7 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
       // Clear status map if cart is empty
       setProductStatusMap({});
     }
-  }, [cartItems, port]); // Add 'port' to dependency array if it can change
+  }, [cartItems, port]); 
 
   if (!isOpen) return null;
 
@@ -87,17 +87,16 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
     dispatch(adjustQuantity({ _id, quantity: type === "inc" ? 1 : -1 }));
   };
 
-  // --- NEW LOGIC: Separate available and unavailable/out-of-stock items ---
+ 
   const availableItems = cartItems.filter(item => {
     const status = productStatusMap[item._id];
-    // Consider items available only if status is known and both exists and inStock are true
+  
     return status && status.exists && status.inStock;
   });
 
   const unavailableOrOutOfStockItems = cartItems.filter(item => {
     const status = productStatusMap[item._id];
-    // Consider items unavailable/out of stock if status is known and either exists or inStock is false
-    // Or if status is not yet known (meaning validation is still pending), for now keep them separate
+  
     return !status || !status.exists || !status.inStock;
   });
 
@@ -108,12 +107,12 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
   );
 
   const renderCartItem = (item: CartItem) => {
-    const status = productStatusMap[item._id]; // Ensure status is retrieved here
+    const status = productStatusMap[item._id];
     const isAvailable = status && status.exists && status.inStock;
 
     return (
       <div
-        className="flex gap-3 items-start border-b border-gray-200 pb-2 mb-2" // Added border-b and mb-2 for separation
+        className="flex gap-3 items-start border-b border-gray-200 pb-2 mb-2" 
         key={item._id}
       >
         <Image
@@ -164,7 +163,7 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
               </button>
               <span>{item.quantity}</span>
               <button
-                disabled={!isAvailable} // Disable if not available
+                disabled={!isAvailable} 
                 onClick={() => handleQtyChange(item._id, "inc")}
                 className="w-6 h-6 rounded-full border border-gray-300 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
                 aria-label="Increase quantity"
