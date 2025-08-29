@@ -32,8 +32,9 @@ type Filters = {
   sortOrder: "lowToHigh" | "highToLow" | "";
 };
 
+// A skeleton component to provide visual feedback while product data is loading.
+// This improves user experience by showing that content is on its way.
 const ProductCardSkeleton = () => {
-  
   return (
     <div className="bg-white rounded-2xl shadow-md overflow-hidden p-2 animate-pulse">
       {/* Image placeholder */}
@@ -51,13 +52,13 @@ const ProductCardSkeleton = () => {
 
 const HomePage = () => {
   const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
- 
+
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 20;
-  const searchTerm = '';
+  const searchTerm = ''; // NOTE: This is hardcoded. It would typically come from a search input state.
   const [filters, setFilters] = useState<Filters>({
     categories: [],
     minPrice: 0,
@@ -65,13 +66,17 @@ const HomePage = () => {
     sortOrder: "",
   });
 
+  // IMPORTANT: This effect resets the pagination to the first page whenever filters are changed.
+  // This ensures users don't see a blank page if they are on a high page number that doesn't exist with the new filter results.
   useEffect(() => {
     setCurrentPage(1);
   }, [filters]);
 
+  // This effect is responsible for fetching products from the API whenever the page, filters, or search term change.
   useEffect(() => {
     const fetchProducts = async () => {
       setLoading(true);
+      // Dynamically builds the query string based on the current state of filters and pagination.
       const query = new URLSearchParams();
 
       query.append("page", currentPage.toString());
@@ -95,6 +100,8 @@ const HomePage = () => {
         setProducts(data.products || []);
         setTotalPages(data.totalPages || 1);
       } catch (error) {
+        // CHECK: This `console.error` is suitable for development. For production,
+        // it's better to use a dedicated logging service to track client-side fetch errors.
         console.error("Failed to fetch products:", error);
       } finally {
         setLoading(false);
@@ -104,30 +111,34 @@ const HomePage = () => {
     fetchProducts();
   }, [currentPage, filters, searchTerm, port]);
 
-  // tracki
-useEffect(() => {
-  let mounted = true;
+  // This effect tracks unique visitor IDs using browser fingerprinting.
+  // It runs once when the component mounts.
+  useEffect(() => {
+    let mounted = true;
 
-  (async () => {
-    try {
-      const visitorId = await getVisitorId();
+    (async () => {
+      try {
+        const visitorId = await getVisitorId();
 
-      // Prevent double tracking during React StrictMode / dev duplicates
-      if (!mounted) return;
+        // This check is important to prevent the tracking call from firing twice in development
+        // due to React's StrictMode, which intentionally double-invokes effects to find bugs.
+        if (!mounted) return;
 
-      await fetch(`${port}/api/visit/track`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ visitorId }),
-        keepalive: true // optionally helpful for navigation cases
-      });
-    } catch (err) {
-      console.error('Failed to track visit', err);
-    }
-  })();
+        await fetch(`${port}/api/visit/track`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ visitorId }),
+          // `keepalive` allows the request to complete even if the user navigates away from the page.
+          keepalive: true 
+        });
+      } catch (err) {
+        console.error('Failed to track visit', err);
+      }
+    })();
 
-  return () => { mounted = false; };
-}, [port]);
+    // Cleanup function: sets `mounted` to false when the component unmounts.
+    return () => { mounted = false; };
+  }, [port]);
 
 
   return (
@@ -136,11 +147,14 @@ useEffect(() => {
       <ProductFilter onFilterChange={setFilters} />
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 mx-auto px-4 md:px-6 py-10 container gap-3">
+        {/* This block handles three distinct UI states: */}
         {loading ? (
+          // 1. Loading state: Shows skeleton cards.
           Array.from({ length: itemsPerPage }).map((_, index) => (
             <ProductCardSkeleton key={index} />
           ))
         ) : products.length > 0 ? (
+          // 2. Success state: Renders the product cards.
           products.map((item) => (
             <ProductCard
               key={item._id}
@@ -153,6 +167,7 @@ useEffect(() => {
             />
           ))
         ) : (
+          // 3. Empty state: Shows a message when no products match the filters.
           <p className="text-center col-span-full text-gray-500">
             No products found.
           </p>

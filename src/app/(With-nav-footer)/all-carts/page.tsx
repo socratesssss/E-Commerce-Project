@@ -10,25 +10,29 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 
 const CartPage = () => {
-  const port = process.env.NEXT_PUBLIC_API_BASE_URL;
-  const cartItems = useSelector((state: RootState) => state.cart.items as CartItem[]);
+  const port = process.env.NEXT_PUBLIC_API_BASE_URL; // API base URL from .env
+  const cartItems = useSelector((state: RootState) => state.cart.items as CartItem[]); // fetch cart items from Redux
   const dispatch = useDispatch();
   const router = useRouter();
 
+  // State to track product availability and stock info
   const [productStatusMap, setProductStatusMap] = useState<
     Record<string, { exists: boolean; inStock: boolean }>
   >({});
   const [loadingStatus, setLoadingStatus] = useState<boolean>(true);
 
+  // Calculate subtotal (price × quantity for all items)
   const subtotal = cartItems.reduce(
     (acc, item) => acc + item.price.amount * item.quantity,
     0
   );
 
+  // Handle quantity increase/decrease
   const handleQtyChange = (_id: string, type: "inc" | "dec") => {
     dispatch(adjustQuantity({ _id, quantity: type === "inc" ? 1 : -1 }));
   };
 
+  // Checkout handler → filters available items and stores them in localStorage
   const handleCheckout = () => {
     const availableItems = cartItems.filter((item) => {
       const status = productStatusMap[item._id];
@@ -41,9 +45,10 @@ const CartPage = () => {
     }
 
     localStorage.setItem("checkoutItems", JSON.stringify(availableItems));
-    router.push("/checkout");
+    router.push("/checkout"); // redirect to checkout page
   };
 
+  // Fetch product status (availability + stock) from API
   useEffect(() => {
     const fetchProductStatus = async () => {
       setLoadingStatus(true);
@@ -58,6 +63,7 @@ const CartPage = () => {
               inStock: res.data.inStock,
             };
           } catch (err) {
+            // If error, mark product as unavailable
             statusMap[item._id] = {
               exists: false,
               inStock: false,
@@ -78,20 +84,21 @@ const CartPage = () => {
     }
   }, [cartItems, port]);
 
+  // Sort items → Available first, then out of stock, then unavailable
   const sortedCartItems = [...cartItems].sort((a, b) => {
     const statusA = productStatusMap[a._id];
     const statusB = productStatusMap[b._id];
 
     const getRank = (status?: { inStock: boolean; exists: boolean }) => {
-      if (!status) return 2;
-      if (!status.exists || !status.inStock) return 1;
-      return 0;
+      if (!status) return 2;             // not checked yet
+      if (!status.exists || !status.inStock) return 1; // unavailable or stock out
+      return 0;                          // available
     };
 
     return getRank(statusA) - getRank(statusB);
   });
 
-  // Skeleton Loader Component
+  // Skeleton Loader Component (for loading state)
   const CartItemSkeleton = () => (
     <div className="flex gap-3 items-start border-b-1 border-gray-400 pb-4 animate-pulse">
       <div className="w-16 h-20 bg-gray-200 rounded-md flex-shrink-0"></div>
@@ -118,14 +125,17 @@ const CartPage = () => {
 
       <div className="flex flex-col gap-4 overflow-y-auto pr-2">
         {loadingStatus ? (
+          // Show skeletons while fetching product statuses
           Array.from({ length: cartItems.length || 3 }).map((_, index) => (
             <CartItemSkeleton key={`skeleton-${index}`} />
           ))
         ) : cartItems.length === 0 ? (
+          // Show empty message if cart is empty
           <div className="text-center py-10">
             <p className="text-gray-500">Your cart is empty</p>
           </div>
         ) : (
+          // Render cart items
           sortedCartItems.map((item) => {
             const status = productStatusMap[item._id];
 
@@ -147,6 +157,7 @@ const CartPage = () => {
                       <h3 className="font-semibold text-sm line-clamp-2">
                         {item.productName.original}
                       </h3>
+                      {/* Availability badge */}
                       {status && (
                         <span
                           className={`text-[12px] mt-1 inline-block ${
@@ -170,6 +181,7 @@ const CartPage = () => {
                     </span>
                   </div>
 
+                  {/* Quantity controls + item total price + remove */}
                   <div className="flex justify-between items-center text-sm mt-2">
                     <div className="flex items-center gap-2">
                       <button
@@ -195,12 +207,14 @@ const CartPage = () => {
                       </button>
                     </div>
 
+                    {/* Total price for this item */}
                     <div className="text-sm p-1 bg-gray-100 rounded-sm text-right min-w-[70px]">
                       <div className="font-semibold">
                         ${(item.price.amount * item.quantity).toFixed(2)}
                       </div>
                     </div>
 
+                    {/* Remove button */}
                     <button
                       onClick={() => dispatch(removeFromCart(item._id))}
                       className="text-blue-500 hover:underline"
@@ -215,6 +229,7 @@ const CartPage = () => {
           })
         )}
 
+        {/* Cart summary + checkout button */}
         {!loadingStatus && cartItems.length > 0 && (
           <>
             <div className="flex items-center justify-between font-semibold text-base mb-2">

@@ -27,10 +27,12 @@ export default function ProductCard({
   productColors = [],
 }: ProductCardProps) {
   const dispatch = useDispatch();
-  const [animate, setAnimate] = useState(false);
+  const [animate, setAnimate] = useState(false); // State for "Added to cart" animation
 
+  // Select first color variant if available
   const selectedColor = productColors[0] || null;
 
+  // Handle adding product to cart
   const handleAdd = () => {
     dispatch(addToCart({
       _id: id,
@@ -43,18 +45,22 @@ export default function ProductCard({
       allColors: productColors || [],
     }));
 
+    // Trigger animation feedback
     setAnimate(true);
     setTimeout(() => setAnimate(false), 1000);
   };
 
+  // Calculate discount percentage if applicable
   const discountPercent = discountPrice && discountPrice < price
     ? Math.round(((price - discountPrice) / price) * 100)
     : 0;
 
+  // Determine if discount should be displayed
   const showDiscount = discountPrice !== undefined && discountPrice > 0 && discountPrice < price;
 
   return (
     <div className="relative bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-lg transition duration-300 p-2">
+      {/* "Added to cart" success notification */}
       {animate && (
         <div className="absolute top-3 right-3 z-50 bg-white rounded-4xl px-2 py-1 text-green-500 animate-bounce flex items-center gap-1">
           <CheckCircle className="w-5 h-5" />
@@ -62,8 +68,10 @@ export default function ProductCard({
         </div>
       )}
 
+      {/* Product image with hover effect */}
       <Link href={`/products/${id}`}>
         <div className="relative w-full aspect-[4/3] group">
+          {/* Primary product image */}
           {images[0] && (
             <Image
               src={images[0]}
@@ -72,6 +80,7 @@ export default function ProductCard({
               className="object-cover transition-opacity duration-500 group-hover:opacity-0"
             />
           )}
+          {/* Secondary image shown on hover */}
           {images[1] && (
             <Image
               src={images[1]}
@@ -83,20 +92,25 @@ export default function ProductCard({
         </div>
       </Link>
 
+      {/* Product information section */}
       <div className="sm:py-2 mt-2 flex flex-col">
+        {/* Product name */}
         <h3 className="sm:text-sm text-xs font-semibold text-gray-800 line-clamp-2">
           {name}
         </h3>
 
+        {/* Price and stock status */}
         <div className="flex justify-between text-sm sm:text-base items-center sm:mt-1">
           <p className="text-[#FB7009] font-semibold">
             {showDiscount ? `$${discountPrice.toFixed(2)}` : `$${price.toFixed(2)}`}
           </p>
+          {/* Out of stock indicator */}
           {!inStock && (
             <span className="text-red-500 text-[10px] sm:text-xs font-semibold">Out of stock</span>
           )}
         </div>
 
+        {/* Discount information */}
         {showDiscount && (
           <div className="flex gap-3 items-center sm:mt-1">
             <p className="text-gray-400 text-[10px] sm:text-xs line-through">${price.toFixed(2)}</p>
@@ -106,6 +120,7 @@ export default function ProductCard({
           </div>
         )}
 
+        {/* Add to cart button */}
         <button
           onClick={handleAdd}
           disabled={!inStock}

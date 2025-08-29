@@ -16,13 +16,12 @@ import {
 } from "react-icons/fi";
 import OrderPageSkeleton from "./Skeleton";
 
-
-
 type ProductColor = {
   color: string;
   images: string[];
 };
 
+// Represents the full product data fetched from the database for validation.
 type ApiFetchedProduct = {
   _id: string;
   price: number;
@@ -32,6 +31,7 @@ type ApiFetchedProduct = {
   productColors: ProductColor[];
 };
 
+// Represents an item in the user's checkout, loaded from localStorage.
 type CartItem = {
   _id: string;
   productName: { original: string };
@@ -47,6 +47,7 @@ const OrderPage = () => {
   const dispatch = useDispatch();
   const [checkoutItems, setCheckoutItems] = useState<CartItem[]>([]);
   const [productsDB, setProductsDB] = useState<ApiFetchedProduct[]>([]);
+  // A ref to the AddressForm component to imperatively call its validation method.
   const addressFormRef = useRef<AddressFormHandle>(null);
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [showSuccess, setShowSuccess] = useState(false);
@@ -64,26 +65,26 @@ postalCode: "",
     deliveryCost: 0,
   });
 
-  // Calculate delivery cost when division changes
-useEffect(() => {
-  if (addressForm.country === "USA" && addressForm.state) {
-    const stateObj = USStates.find(
-      (s) => s.name === addressForm.state
-    );
-    const cost = stateObj?.deliveryCost || 0;
-    setAddressForm((prev) => ({
-      ...prev,
-      deliveryCost: cost,
-    }));
-  } else {
-    setAddressForm((prev) => ({
-      ...prev,
-      deliveryCost: 0,
-    }));
-  }
-}, [addressForm.country, addressForm.state]);
+  // Calculates delivery cost based on the selected state.
+  useEffect(() => {
+    if (addressForm.country === "USA" && addressForm.state) {
+      const stateObj = USStates.find(
+        (s) => s.name === addressForm.state
+      );
+      const cost = stateObj?.deliveryCost || 0;
+      setAddressForm((prev) => ({
+        ...prev,
+        deliveryCost: cost,
+      }));
+    } else {
+      setAddressForm((prev) => ({
+        ...prev,
+        deliveryCost: 0,
+      }));
+    }
+  }, [addressForm.country, addressForm.state]);
 
-  // Load checkoutItems from localStorage
+  // Loads the items to be purchased from localStorage on initial render.
   useEffect(() => {
     const stored = localStorage.getItem("checkoutItems");
     if (stored) {
@@ -91,7 +92,8 @@ useEffect(() => {
     }
   }, [port]);
 
-  // Load product data from DB
+  // Fetches the entire product database to validate items just before checkout.
+  // This is a crucial step to prevent users from purchasing out-of-stock items or at an outdated price.
   useEffect(() => {
     setLoading(true);
     fetch(`${port}/api/product`)
@@ -101,6 +103,8 @@ useEffect(() => {
         setLoading(false);
       })
       .catch((err) => {
+        // CHECK: This console.error is appropriate for logging critical fetch failures.
+        // For production, this should be supplemented with a dedicated error tracking service.
         console.error("Error fetching products:", err);
         setLoading(false);
       });
@@ -124,15 +128,19 @@ useEffect(() => {
     localStorage.setItem("checkoutItems", JSON.stringify(updated));
   };
 
+  // This function orchestrates the entire order confirmation process.
   const handleConfirm = async () => {
     setLoading(true);
     try {
+      // 1. Validate the address form by calling a method on the child component.
       const isValid = addressFormRef.current?.validateForm();
       if (!isValid) {
         setLoading(false);
         return;
       }
 
+      // 2. Validate cart items against the fresh data from the database.
+      // This ensures prices and stock levels are current at the moment of purchase.
       const validatedItems = checkoutItems.map((item) => {
         const match = productsDB.find((p) => p._id === item._id);
         return {
@@ -141,12 +149,14 @@ useEffect(() => {
           image: item.selectedImage || item.imageUrl,
           quantity: item.quantity,
           selectedColor: item.selectedColor || "",
+          // Use the database price, not the price from localStorage, as a security measure.
           pricePerUnit:
             match?.discountPrice || match?.price || item.price.amount,
           inStock: match?.inStock ?? true,
         };
       });
 
+      // 3. Check if any item has gone out of stock.
       const unavailable = validatedItems.find((item) => !item.inStock);
       if (unavailable) {
         alert(
@@ -156,12 +166,14 @@ useEffect(() => {
         return;
       }
 
+      // 4. Calculate final totals based on validated data.
       const subtotal = validatedItems.reduce(
         (acc, item) => acc + item.pricePerUnit * item.quantity,
         0
       );
       const total = subtotal + addressForm.deliveryCost;
 
+      // 5. Construct the final order payload to send to the backend.
       const orderData = {
         products: validatedItems.map((item) => ({
           ...item,
@@ -175,6 +187,7 @@ useEffect(() => {
         orderDate: new Date().toISOString(),
       };
 
+      // 6. Send the order to the backend API.
       const response = await fetch(`${port}/api/order`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -183,9 +196,11 @@ useEffect(() => {
 
       if (!response.ok) throw new Error("Failed to place order");
 
-      dispatch(clearCart());
-      localStorage.removeItem("checkoutItems");
+      // 7. Post-purchase cleanup and local state update.
+      dispatch(clearCart()); // Clear the Redux cart.
+      localStorage.removeItem("checkoutItems"); // Clear the checkout items from localStorage.
 
+      // Optionally, save the completed order to localStorage for a simple client-side order history.
       const existingOrders = JSON.parse(localStorage.getItem("orders") || "[]");
       localStorage.setItem(
         "orders",

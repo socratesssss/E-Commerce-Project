@@ -28,9 +28,6 @@ export type OrderProduct = {
   allColors?: ProductColor[];
 };
 
-
-
-
 const OrderNowPage = () => {
   const port = process.env.NEXT_PUBLIC_API_BASE_URL;
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -43,6 +40,7 @@ const OrderNowPage = () => {
   const [loading, setLoading] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
+  // A ref to the AddressForm component to imperatively call its validation method from this parent component.
   const addressFormRef = useRef<AddressFormHandle>(null);
 
   const [form, setForm] = useState<DeliveryDetails>({
@@ -52,12 +50,14 @@ const OrderNowPage = () => {
     country: "USA",
     state: "",
     city: "", 
-postalCode: "", 
+    postalCode: "", 
     streetAddress: "",
     addressLine2: "",
     deliveryCost: 0,
   });
 
+  // These two effects provide a good UX by persisting the user's address details in localStorage.
+  // This pre-fills the form if they refresh the page or return later.
   useEffect(() => {
     const saved = localStorage.getItem("deliveryForm");
     if (saved) setForm(JSON.parse(saved));
@@ -67,6 +67,8 @@ postalCode: "",
     localStorage.setItem("deliveryForm", JSON.stringify(form));
   }, [form]);
 
+  // This effect "hydrates" the product data. It takes the basic product info stored in localStorage
+  // from the previous page and fetches the latest, most up-to-date details (like price and stock) from the API.
   useEffect(() => {
     const fetchOrderProduct = async () => {
       const stored = localStorage.getItem("orderNowProduct");
@@ -74,10 +76,12 @@ postalCode: "",
         const parsed: OrderProduct = JSON.parse(stored);
 
         try {
+          // Fetch the latest product data for validation.
           const res = await fetch(`${port}/api/products/${parsed._id}`);
           if (!res.ok) throw new Error("Product not found");
           const data = await res.json();
 
+          // Merge the fresh data with the data from localStorage.
           setProduct({
             ...parsed,
             price: { amount: data.discountPrice || data.price },
@@ -87,8 +91,10 @@ postalCode: "",
           });
           setIsLoading(false);
         } catch (error) {
+          // If the API fetch fails, fall back to the potentially stale data from localStorage.
           setIsLoading(false);
           setProduct(parsed);
+          // CHECK: This console.log should be changed to console.error for better error tracking in production.
           console.log(error);
         }
 
@@ -99,27 +105,27 @@ postalCode: "",
     fetchOrderProduct();
   }, [port]);
 
+  // Calculates delivery cost whenever the selected state in the form changes.
   useEffect(() => {
-  if (form.state) {
-    const selectedState = USStates.find(
-      (s) => s.name === form.state
-    );
+    if (form.state) {
+      const selectedState = USStates.find(
+        (s) => s.name === form.state
+      );
+      const cost = selectedState?.deliveryCost || 0;
+      setDeliveryCost(cost);
+      setForm((prev) => ({
+        ...prev,
+        deliveryCost: cost,
+      }));
+    } else {
+      setDeliveryCost(0);
+      setForm((prev) => ({
+        ...prev,
+        deliveryCost: 0,
+      }));
+    }
+  }, [form.state]);
 
-    const cost = selectedState?.deliveryCost || 0;
-
-    setDeliveryCost(cost);
-    setForm((prev) => ({
-      ...prev,
-      deliveryCost: cost,
-    }));
-  } else {
-    setDeliveryCost(0);
-    setForm((prev) => ({
-      ...prev,
-      deliveryCost: 0,
-    }));
-  }
-}, [form.state]);
 
   useEffect(() => {
     if (product && !selectedImage) {
@@ -131,9 +137,11 @@ postalCode: "",
   const decreaseQuantity = () =>
     setQuantity((prev) => (prev > 1 ? prev - 1 : 1));
 
+  // Handles the entire order submission process.
   const handleConfirm = async () => {
     if (!product) return;
 
+    // 1. Trigger validation on the child AddressForm component.
     const isFormValid = addressFormRef.current?.validateForm();
     if (!isFormValid) {
       setLoading(false);
@@ -142,6 +150,7 @@ postalCode: "",
 
     setLoading(true);
     try {
+      // 2. Create a validated product object based on the latest fetched data.
       const validatedProduct = {
         _id: product._id,
         name: product.productName.original,
@@ -149,9 +158,10 @@ postalCode: "",
         quantity: quantity,
         selectedColor: selectedColor || "",
         pricePerUnit: product.price.amount,
-        inStock: product.inStock === true,
+        inStock: product.inStock === true, // Ensure it's a strict boolean.
       };
 
+      // 3. Final check for stock status before creating the order.
       if (!validatedProduct.inStock) {
         alert(`❌ ${validatedProduct.name} is out of stock.`);
         setLoading(false);
@@ -162,6 +172,7 @@ postalCode: "",
         validatedProduct.pricePerUnit * validatedProduct.quantity;
       const total = subtotal + deliveryCost;
 
+      // 4. Construct the order payload for the API.
       const orderData = {
         products: [
           {
@@ -185,6 +196,7 @@ postalCode: "",
 
       if (!response.ok) throw new Error("Order failed");
 
+      // 5. Clean up temporary data and persist the order for local history.
       localStorage.removeItem("orderNowProduct");
 
       const existingOrders = JSON.parse(localStorage.getItem("orders") || "[]");
@@ -199,7 +211,7 @@ postalCode: "",
         deliveryCost: orderData.deliveryCost,
         total: orderData.total,
       };
-
+      
       localStorage.setItem(
         "orders",
         JSON.stringify([...existingOrders, newOrder])
@@ -449,7 +461,7 @@ postalCode: "",
 
       {/* Success Modal */}
       {showSuccess && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0  bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 text-center">
             <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4">
               <Check className="h-6 w-6 text-green-600" />

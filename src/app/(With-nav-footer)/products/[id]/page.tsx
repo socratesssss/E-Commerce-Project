@@ -1,4 +1,5 @@
 'use client';
+// This directive is necessary for Next.js to use React hooks, making it an interactive Client Component.
 import React, { useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, ShoppingCart, Check } from 'lucide-react';
@@ -42,6 +43,7 @@ const ProductPage = () => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const imageRefs = useRef<(HTMLDivElement | null)[]>([]);
 
+  // Fetches product data when the component mounts or the productId from the URL changes.
   useEffect(() => {
     const fetchProduct = async () => {
       try {
@@ -53,8 +55,11 @@ const ProductPage = () => {
         const data = await res.json();
         setProduct(data);
       } catch (err) {
+        // CHECK: This `console.error` logs legitimate errors, which is acceptable for production.
+        // For enhanced monitoring, consider using a dedicated error tracking service like Sentry.
         console.error('Error fetching product:', err);
       } finally {
+        // This block ensures the loading state is always disabled after the fetch attempt.
         setLoading(false);
       }
     };
@@ -64,6 +69,8 @@ const ProductPage = () => {
     }
   }, [productId, port]);
 
+  // Resets the selected color and active image when a new product is loaded.
+  // This is important to prevent displaying stale state from a previously viewed product.
   useEffect(() => {
     setSelectedColor(null);
     setActiveImageIndex(0);
@@ -110,6 +117,7 @@ const ProductPage = () => {
     setTimeout(() => setShowPopup(false), 2000);
   };
 
+  // Handles the "Buy Now" action by saving product data to localStorage.
   const handleOrderNow = () => {
     if (!product) return;
 
@@ -124,6 +132,9 @@ const ProductPage = () => {
       allColors: product.productColors || [],
     };
 
+    // IMPORTANT: Using localStorage is a simple way to pass data between pages, but it can be fragile.
+    // A more robust solution is to pass minimal data (like productId and quantity) via URL parameters
+    // and re-fetch the product details on the checkout page to ensure data is current.
     localStorage.setItem('orderNowProduct', JSON.stringify(orderProduct));
     router.push('/order-now');
   };
@@ -154,10 +165,12 @@ const ProductPage = () => {
     scrollToIndex(0);
   };
 
+  // Renders a skeleton screen while product data is loading.
   if (loading) return (
     <ProductPageSkeleton/>
   );
 
+  // Renders a not-found message if the product fetch fails or returns no data.
   if (!product) return (
     <div className="min-h-screen flex items-center justify-center">
       <div className="text-red-500 text-xl">Product not found</div>
@@ -177,7 +190,7 @@ const ProductPage = () => {
 
       {/* Image Gallery Section */}
       <div className="lg:sticky top-10 md:w-1/2 h-max">
-        {/* Mobile Gallery */}
+        {/* Mobile Gallery: uses modern CSS scroll-snap for a native swipe feel. */}
         <div
           className="lg:hidden flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth"
           ref={scrollContainerRef}
@@ -370,6 +383,11 @@ const ProductPage = () => {
         {/* Product Description */}
         <div className="pt-6 border-t border-gray-200">
           <h3 className="text-lg font-medium text-gray-900 mb-4">Product Details</h3>
+       {/*
+         SECURITY WARNING: The use of `dangerouslySetInnerHTML` can expose the application to
+         Cross-Site Scripting (XSS) attacks if the `product.description` content is not properly
+         sanitized on the server before being saved to the database.
+       */}
        <div 
   className="text-gray-800 mb-20
     [&>h1]:text-2xl [&>h1]:font-bold [&>h1]:mb-4

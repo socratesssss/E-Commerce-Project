@@ -8,7 +8,7 @@ import { Minus, Plus, X } from "lucide-react";
 import Link from "next/link";
 import axios from "axios";
 
-// Define your CartItem type
+// Define CartItem type structure
 type CartItem = {
   _id: string;
   productName: { original: string };
@@ -20,23 +20,24 @@ type CartItem = {
 };
 
 const CartModel = () => {
-const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
+  const port = process.env.NEXT_PUBLIC_API_BASE_URL;
   const cartItems = useSelector((state: RootState) => state.cart.items);
   const dispatch = useDispatch();
-  const [isOpen, setIsOpen] = useState(true); 
+  const [isOpen, setIsOpen] = useState(true); // Cart modal visibility state
   const cartRef = useRef<HTMLDivElement>(null);
 
+  // Track product availability status (exists in database and in stock)
   const [productStatusMap, setProductStatusMap] = useState<
     Record<string, { exists: boolean; inStock: boolean }>
   >({});
 
-
+  // Calculate total cart value including all items
   const subtotal = cartItems.reduce(
     (acc, item) => acc + item.price.amount * item.quantity,
     0
   );
 
-  // Close on outside click
+  // Close cart when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (cartRef.current && !cartRef.current.contains(event.target as Node)) {
@@ -48,7 +49,7 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Validate cart items (fetch product status)
+  // Validate cart items by checking product availability and stock status
   useEffect(() => {
     const fetchProductStatus = async () => {
       const statusMap: Record<string, { exists: boolean; inStock: boolean }> = {};
@@ -60,12 +61,11 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
             inStock: res.data.inStock,
           };
         } catch (err) {
-          // Product does not exist or API error
+          // Product doesn't exist or API error
           statusMap[item._id] = {
             exists: false,
             inStock: false,
           };
-          // Log the error for debugging, but don't re-throw to allow all promises to settle
           console.error(`Error fetching status for product ${item._id}:`, err);
         }
       });
@@ -79,33 +79,33 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
       // Clear status map if cart is empty
       setProductStatusMap({});
     }
-  }, [cartItems, port]); 
+  }, [cartItems, port]);
 
   if (!isOpen) return null;
 
+  // Handle quantity increase/decrease
   const handleQtyChange = (_id: string, type: "inc" | "dec") => {
     dispatch(adjustQuantity({ _id, quantity: type === "inc" ? 1 : -1 }));
   };
 
- 
+  // Separate available from unavailable/out-of-stock items
   const availableItems = cartItems.filter(item => {
     const status = productStatusMap[item._id];
-  
     return status && status.exists && status.inStock;
   });
 
   const unavailableOrOutOfStockItems = cartItems.filter(item => {
     const status = productStatusMap[item._id];
-  
     return !status || !status.exists || !status.inStock;
   });
 
-  // Calculate subtotal for ONLY valid/available items for checkout purposes
+  // Calculate subtotal for only available items (for checkout)
   const checkoutSubtotal = availableItems.reduce(
     (acc, item) => acc + item.price.amount * item.quantity,
     0
   );
 
+  // Render individual cart item with status indicators
   const renderCartItem = (item: CartItem) => {
     const status = productStatusMap[item._id];
     const isAvailable = status && status.exists && status.inStock;
@@ -128,6 +128,7 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
               <h3 className="font-semibold text-sm line-clamp-2">
                 {item.productName.original}
               </h3>
+              {/* Display product availability status */}
               {status && (
                 <span
                   className={`text-[12px] mt-1 inline-block font-medium ${
@@ -152,11 +153,12 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
           </div>
 
           <div className="flex justify-between items-center text-sm mt-2">
+            {/* Quantity controls */}
             <div className="flex items-center gap-2">
               <button
                 onClick={() => handleQtyChange(item._id, "dec")}
                 className="w-6 h-6 rounded-full border border-gray-300 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
-                disabled={!isAvailable || item.quantity <= 1} // Disable if not available or quantity is 1
+                disabled={!isAvailable || item.quantity <= 1}
                 aria-label="Decrease quantity"
               >
                 <Minus size={14} />
@@ -171,11 +173,13 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
                 <Plus size={14} />
               </button>
             </div>
+            {/* Item total price */}
             <div className="text-sm p-1 bg-gray-100 rounded-sm text-right min-w-[70px]">
               <div className="font-semibold">
                 ${(item.price.amount * item.quantity).toFixed(2)}
               </div>
             </div>
+            {/* Remove item button */}
             <span
               className="text-blue-500 cursor-pointer hover:underline"
               onClick={() => dispatch(removeFromCart(item._id))}
@@ -216,6 +220,7 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
         <X size={24} />
       </button>
 
+      {/* Empty Cart State */}
       {cartItems.length === 0 ? (
         <div className=" flex flex-col justify-center ">
           <h2 className="text-xl font-semibold mt-8 md:mt-0">Shopping Cart</h2>
@@ -232,7 +237,7 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
               <button className="flex-1 hidden rounded-md py-3 px-4 ring-1 ring-gray-300 hover:bg-gray-50">
                 View Cart
               </button>
-              {/* Checkout button when cart is empty - perhaps hide or disable */}
+              {/* Disabled checkout button for empty cart */}
               <button disabled={true} className="flex-1 rounded-md py-3 px-4 bg-gray-300 text-white cursor-not-allowed">
                 Checkout
               </button>
@@ -254,7 +259,6 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
             {/* Render Unavailable/Out-of-Stock Items Second */}
             {unavailableOrOutOfStockItems.length > 0 && (
               <>
-             
                 {unavailableOrOutOfStockItems.map(renderCartItem)}
               </>
             )}
@@ -263,7 +267,7 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
           <div className="pt-2 border-t border-gray-200">
             <div className="flex items-center justify-between font-semibold text-base mb-2">
               <span>Subtotal (Available Items)</span>
-              <span>${checkoutSubtotal.toFixed(2)}</span> {/* Display subtotal for available items */}
+              <span>${checkoutSubtotal.toFixed(2)}</span>
             </div>
             <p className="text-gray-500 text-sm mb-4">
               Shipping and taxes calculated at checkout.
@@ -272,6 +276,7 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
               <button className="flex-1 hidden rounded-md py-3 px-4 ring-1 ring-gray-300 hover:bg-gray-50">
                 View Cart
               </button>
+              {/* Checkout link - only enabled for available items */}
               <Link
                 href="/checkout"
                 onClick={() => {
@@ -281,7 +286,7 @@ const port  = process.env.NEXT_PUBLIC_API_BASE_URL;
                 className={`flex-1 rounded-md py-3 px-4 bg-black text-white text-center ${
                   availableItems.length === 0 ? "opacity-50 cursor-not-allowed" : "hover:bg-gray-800"
                 }`}
-                aria-disabled={availableItems.length === 0} // For accessibility
+                aria-disabled={availableItems.length === 0}
               >
                 Checkout
               </Link>

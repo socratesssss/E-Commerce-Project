@@ -2,24 +2,26 @@
 
 import React, { useState, forwardRef, useImperativeHandle } from 'react';
 import { FiMapPin, FiPhone, FiUser, FiMail } from 'react-icons/fi';
-  import {USStates} from "../../data/AddressData"; // adjust path
+import { USStates } from "../../data/AddressData";
 
+// Define ref interface for form validation
 export type AddressFormHandle = {
   validateForm: () => boolean;
 };
 
+// Define form data structure
 export type DeliveryDetails = {
   name: string;
   phone: string; 
   email?: string;
-    country: string;
+  country: string;
   state: string;
   city: string;
   postalCode: string;
   streetAddress: string;
   addressLine2?: string;
   orderNotes?: string;
-   deliveryCost:number;
+  deliveryCost: number;
 };
 
 type Props = {
@@ -27,18 +29,16 @@ type Props = {
   setForm: React.Dispatch<React.SetStateAction<DeliveryDetails>>;
 };
 
-
-
-
-
 const AddressForm = forwardRef<AddressFormHandle, Props>(({ form, setForm }, ref) => {
   const [errors, setErrors] = useState<Partial<Record<keyof DeliveryDetails, string>>>({});
 
+  // Handle input changes and clear field-specific errors
   const handleChange = (field: keyof DeliveryDetails, value: string) => {
     setForm(prev => ({ ...prev, [field]: value }));
     setErrors(prev => ({ ...prev, [field]: '' }));
   };
 
+  // Validate form fields and set error messages
   const validateForm = () => {
     const newErrors: typeof errors = {};
     if (!form.name.trim()) newErrors.name = 'Full Name is required';
@@ -52,6 +52,7 @@ const AddressForm = forwardRef<AddressFormHandle, Props>(({ form, setForm }, ref
     return Object.keys(newErrors).length === 0;
   };
 
+  // Expose validateForm method to parent via ref
   useImperativeHandle(ref, () => ({
     validateForm
   }));
@@ -62,7 +63,7 @@ const AddressForm = forwardRef<AddressFormHandle, Props>(({ form, setForm }, ref
         <FiMapPin className="mr-2 text-blue-600" /> Delivery Information
       </h2>
 
-      {/* Full Name */}
+      {/* Full Name Input */}
       <div>
         <label className="block text-sm font-medium">Full Name *</label>
         <div className="relative">
@@ -78,7 +79,7 @@ const AddressForm = forwardRef<AddressFormHandle, Props>(({ form, setForm }, ref
         {errors.name && <p className="text-sm text-red-600">{errors.name}</p>}
       </div>
 
-      {/* Phone */}
+      {/* Phone Input */}
       <div>
         <label className="block text-sm font-medium">Phone *</label>
         <div className="relative">
@@ -94,7 +95,7 @@ const AddressForm = forwardRef<AddressFormHandle, Props>(({ form, setForm }, ref
         {errors.phone && <p className="text-sm text-red-600">{errors.phone}</p>}
       </div>
 
-      {/* Email */}
+      {/* Email Input (Optional) */}
       <div>
         <label className="block text-sm font-medium">Email</label>
         <div className="relative">
@@ -109,36 +110,33 @@ const AddressForm = forwardRef<AddressFormHandle, Props>(({ form, setForm }, ref
         </div>
       </div>
 
-      {/* State / Province */}
-  
+      {/* State Selection with Delivery Cost Calculation */}
+      <div>
+        <label className="block text-sm font-medium">State / Province *</label>
+        <select
+          value={form.state}
+          onChange={(e) => {
+            const selectedState = USStates.find(s => s.name === e.target.value);
+            handleChange("state", e.target.value);
+            if (selectedState) {
+              setForm(prev => ({ ...prev, deliveryCost: selectedState.deliveryCost }));
+            }
+          }}
+          className={`px-3 py-2.5 border rounded-lg w-full ${
+            errors.state ? "border-red-500" : "border-gray-300"
+          }`}
+        >
+          <option className='h-8 w-36' value="">Select State</option>
+          {USStates.map((state) => (
+            <option key={state.name} value={state.name}>
+              {state.name}
+            </option>
+          ))}
+        </select>
+        {errors.state && <p className="text-sm text-red-600">{errors.state}</p>}
+      </div>
 
-{/* State / Province */}
-<div>
-  <label className="block text-sm font-medium">State / Province *</label>
-  <select
-    value={form.state}
-    onChange={(e) => {
-      const selectedState = USStates.find(s => s.name === e.target.value);
-      handleChange("state", e.target.value);
-      if (selectedState) {
-        setForm(prev => ({ ...prev, deliveryCost: selectedState.deliveryCost }));
-      }
-    }}
-    className={`px-3 py-2.5 border rounded-lg w-full ${
-      errors.state ? "border-red-500" : "border-gray-300"
-    }`}
-  >
-    <option className='h-8 w-36' value="">Select State</option>
-    {USStates.map((state) => (
-      <option key={state.name} value={state.name}>
-        {state.name}
-      </option>
-    ))}
-  </select>
-  {errors.state && <p className="text-sm text-red-600">{errors.state}</p>}
-</div>
-
-      {/* City */}
+      {/* City Input */}
       <div>
         <label className="block text-sm font-medium">City / Town *</label>
         <input
@@ -150,7 +148,7 @@ const AddressForm = forwardRef<AddressFormHandle, Props>(({ form, setForm }, ref
         {errors.city && <p className="text-sm text-red-600">{errors.city}</p>}
       </div>
 
-      {/* Postal Code */}
+      {/* Postal Code Input */}
       <div>
         <label className="block text-sm font-medium">Postal Code *</label>
         <input
@@ -162,7 +160,7 @@ const AddressForm = forwardRef<AddressFormHandle, Props>(({ form, setForm }, ref
         {errors.postalCode && <p className="text-sm text-red-600">{errors.postalCode}</p>}
       </div>
 
-      {/* Street Address */}
+      {/* Street Address Input */}
       <div>
         <label className="block text-sm font-medium">Street Address *</label>
         <input
@@ -175,7 +173,7 @@ const AddressForm = forwardRef<AddressFormHandle, Props>(({ form, setForm }, ref
         {errors.streetAddress && <p className="text-sm text-red-600">{errors.streetAddress}</p>}
       </div>
 
-      {/* Address Line 2 */}
+      {/* Optional Address Line 2 */}
       <div>
         <label className="block text-sm font-medium">Address Line 2 (Optional)</label>
         <input
@@ -187,7 +185,7 @@ const AddressForm = forwardRef<AddressFormHandle, Props>(({ form, setForm }, ref
         />
       </div>
 
-      {/* Order Notes */}
+      {/* Optional Order Notes */}
       <div>
         <label className="block text-sm font-medium">Order Notes (Optional)</label>
         <textarea
