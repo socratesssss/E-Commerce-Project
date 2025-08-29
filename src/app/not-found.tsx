@@ -24,8 +24,8 @@ const NotFoundPage = () => {
         </h1>
         
         <p className="text-lg text-gray-600 mb-8 leading-relaxed">
-          The page you're looking for seems to have wandered off into the digital wilderness. 
-          Let's get you back on track.
+          The page you&apos;re looking for seems to have wandered off into the digital wilderness. 
+          Let&apos;s get you back on track.
         </p>
 
         {/* Action buttons */}
